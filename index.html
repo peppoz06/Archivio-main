@@ -69,128 +69,128 @@
 <body>
   <div class="landing-wrap">
     <img src="img/landing/landing1.jpeg" alt="Landing">
-  <a class="landing-cta" href="index.html?from=landing">Show your teeth to<br>start the visit</a>
+  <a class="landing-cta" href="gallery.html?from=landing">Show your teeth to<br>start the visit</a>
   </div>
   <!-- skip-link removed: entry is now via central CTA only -->
-</body>
-</html>
 
-<!-- Face tracking: open mouth or smile triggers entry to site -->
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.11.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.11.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.11.0"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619"></script>
-<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection@1.0.2"></script>
-<script>
-  (function(){
-    const video = document.createElement('video');
-    video.autoplay = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.style.display = 'none';
-    document.body.appendChild(video);
+  <!-- Face tracking: open mouth or smile triggers entry to site -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core@4.11.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter@4.11.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.11.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4.1633559619"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/face-landmarks-detection@1.0.2"></script>
+  <script>
+    (function(){
+      const video = document.createElement('video');
+      video.autoplay = true;
+      video.muted = true;
+      video.playsInline = true;
+      video.style.display = 'none';
+      document.body.appendChild(video);
 
-    let detector = null;
-    let running = false;
-    let lastRun = 0;
-    const throttleMs = 120; // how often to run detection
+      let detector = null;
+      let running = false;
+      let lastRun = 0;
+      const throttleMs = 120; // how often to run detection
 
-    // confirmation counters to avoid accidental triggers
-    let mouthOpenCount = 0;
-    let smileCount = 0;
-    const CONFIRM_FRAMES = 3;
+      // confirmation counters to avoid accidental triggers
+      let mouthOpenCount = 0;
+      let smileCount = 0;
+      const CONFIRM_FRAMES = 3;
 
-    function getFaceWidth(keypoints) {
-      const xs = keypoints.map(p => p.x);
-      return Math.max(...xs) - Math.min(...xs) || 1;
-    }
-
-    function isMouthOpen(kp) {
-      const top = kp[13];
-      const bottom = kp[14];
-      if (!top || !bottom) return false;
-      const dy = Math.abs(bottom.y - top.y);
-      const ys = kp.map(p => p.y);
-      const faceH = Math.max(...ys) - Math.min(...ys) || 1;
-      const rel = dy / faceH;
-      return rel > 0.035; // tuned threshold
-    }
-
-    function isSmiling(kp) {
-      const left = kp[61];
-      const right = kp[291];
-      if (!left || !right) return false;
-      const mouthW = Math.hypot(right.x - left.x, right.y - left.y);
-      const faceW = getFaceWidth(kp);
-      const rel = mouthW / faceW;
-      // smile when mouth width is relatively large (corners pulled sideways)
-      return rel > 0.48;
-    }
-
-    async function startCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-        video.srcObject = stream;
-        await video.play();
-        await tf.setBackend('webgl');
-        await tf.ready();
-        detector = await faceLandmarksDetection.createDetector(
-          faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh,
-          { runtime: 'mediapipe', solutionPath: 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh', refineLandmarks: true, maxFaces: 1 }
-        );
-        running = true;
-        requestAnimationFrame(loop);
-      } catch (e) {
-        console.warn('Camera or model init failed:', e && e.message);
+      function getFaceWidth(keypoints) {
+        const xs = keypoints.map(p => p.x);
+        return Math.max(...xs) - Math.min(...xs) || 1;
       }
-    }
 
-    async function loop(ts) {
-      if (!running) return;
-      if (ts - lastRun < throttleMs) {
-        requestAnimationFrame(loop);
-        return;
+      function isMouthOpen(kp) {
+        const top = kp[13];
+        const bottom = kp[14];
+        if (!top || !bottom) return false;
+        const dy = Math.abs(bottom.y - top.y);
+        const ys = kp.map(p => p.y);
+        const faceH = Math.max(...ys) - Math.min(...ys) || 1;
+        const rel = dy / faceH;
+        return rel > 0.035; // tuned threshold
       }
-      lastRun = ts;
 
-      try {
-        const faces = await detector.estimateFaces(video, { flipHorizontal: false });
-        if (faces && faces.length > 0) {
-          const f = faces[0];
-          const kp = f.keypoints;
-          if (isMouthOpen(kp)) {
-            mouthOpenCount++;
+      function isSmiling(kp) {
+        const left = kp[61];
+        const right = kp[291];
+        if (!left || !right) return false;
+        const mouthW = Math.hypot(right.x - left.x, right.y - left.y);
+        const faceW = getFaceWidth(kp);
+        const rel = mouthW / faceW;
+        // smile when mouth width is relatively large (corners pulled sideways)
+        return rel > 0.48;
+      }
+
+      async function startCamera() {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+          video.srcObject = stream;
+          await video.play();
+          await tf.setBackend('webgl');
+          await tf.ready();
+          detector = await faceLandmarksDetection.createDetector(
+            faceLandmarksDetection.SupportedModels.MediaPipeFaceMesh,
+            { runtime: 'mediapipe', solutionPath: 'https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh', refineLandmarks: true, maxFaces: 1 }
+          );
+          running = true;
+          requestAnimationFrame(loop);
+        } catch (e) {
+          console.warn('Camera or model init failed:', e && e.message);
+        }
+      }
+
+      async function loop(ts) {
+        if (!running) return;
+        if (ts - lastRun < throttleMs) {
+          requestAnimationFrame(loop);
+          return;
+        }
+        lastRun = ts;
+
+        try {
+          const faces = await detector.estimateFaces(video, { flipHorizontal: false });
+          if (faces && faces.length > 0) {
+            const f = faces[0];
+            const kp = f.keypoints;
+            if (isMouthOpen(kp)) {
+              mouthOpenCount++;
+            } else {
+              mouthOpenCount = 0;
+            }
+            if (isSmiling(kp)) {
+              smileCount++;
+            } else {
+              smileCount = 0;
+            }
+
+            if (mouthOpenCount >= CONFIRM_FRAMES || smileCount >= CONFIRM_FRAMES) {
+              // navigate to gallery with param so it doesn't redirect back to landing
+              running = false;
+              const target = 'gallery.html?from=landing';
+              // small delay to let user see action
+              setTimeout(() => { window.location.href = target; }, 200);
+              return;
+            }
           } else {
+            // reset counters when no face
             mouthOpenCount = 0;
-          }
-          if (isSmiling(kp)) {
-            smileCount++;
-          } else {
             smileCount = 0;
           }
-
-          if (mouthOpenCount >= CONFIRM_FRAMES || smileCount >= CONFIRM_FRAMES) {
-            // navigate to index with param so it doesn't redirect back to landing
-            running = false;
-            const target = 'index.html?from=landing';
-            // small delay to let user see action
-            setTimeout(() => { window.location.href = target; }, 200);
-            return;
-          }
-        } else {
-          // reset counters when no face
-          mouthOpenCount = 0;
-          smileCount = 0;
+        } catch (e) {
+          console.warn('detection error', e && e.message);
         }
-      } catch (e) {
-        console.warn('detection error', e && e.message);
+
+        requestAnimationFrame(loop);
       }
 
-      requestAnimationFrame(loop);
-    }
-
-    // Start when user interacts with the page OR try to start immediately
-    // to prompt camera permission. If autoplay is blocked, user can click CTA which will also grant permission.
-    startCamera();
-  })();
-</script>
+      // Start when user interacts with the page OR try to start immediately
+      // to prompt camera permission. If autoplay is blocked, user can click CTA which will also grant permission.
+      startCamera();
+    })();
+  </script>
+</body>
+</html>

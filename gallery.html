@@ -17,8 +17,9 @@
         history.replaceState({}, '', newUrl);
       } else {
         const path = window.location.pathname || '/';
-        // Redirect when visiting site root or explicit index.html path
-        const isIndexPath = path === '/' || path === '' || path.endsWith('/index.html') || path === '/index.html' || path === 'index.html';
+        // Redirect when visiting site root (including repo subpath on GitHub Pages like /Archivio-main/)
+        // or explicit index.html path
+        const isIndexPath = path === '' || path === '/' || path.endsWith('/') || path.endsWith('/index.html') || path === '/index.html' || path === 'index.html';
         if (isIndexPath) {
           window.location.replace('landing.html');
         }
